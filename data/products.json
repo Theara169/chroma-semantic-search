@@ -1,0 +1,66 @@
+[
+  {
+    "id": "coffee_001",
+    "name": "Cappuccino",
+    "description": "Espresso coffee mixed with steamed milk and milk foam.",
+    "price": 3.5,
+    "category": "hot_coffee",
+    "available": true
+  },
+  {
+    "id": "coffee_002",
+    "name": "Iced Latte",
+    "description": "Cold espresso mixed with fresh milk and ice.",
+    "price": 3.75,
+    "category": "cold_coffee",
+    "available": true
+  },
+  {
+    "id": "coffee_003",
+    "name": "Americano",
+    "description": "Espresso diluted with hot water for a smooth coffee.",
+    "price": 2.5,
+    "category": "hot_coffee",
+    "available": true
+  },
+  {
+    "id": "coffee_004",
+    "name": "Green Tea",
+    "description": "A refreshing drink prepared from green tea leaves.",
+    "price": 2.0,
+    "category": "tea",
+    "available": true
+  },
+  {
+    "id": "coffee_005",
+    "name": "Mocha",
+    "description": "Espresso combined with chocolate and steamed milk.",
+    "price": 4.0,
+    "category": "hot_coffee",
+    "available": false
+  },
+  {
+    "id": "coffee_006",
+    "name": "Caramel Macchiato",
+    "description": "Espresso with milk, vanilla syrup and caramel drizzle.",
+    "price": 4.5,
+    "category": "hot_coffee",
+    "available": true
+  },
+  {
+    "id": "coffee_007",
+    "name": "Cold Brew",
+    "description": "Coffee brewed slowly in cold water for a smooth taste.",
+    "price": 3.5,
+    "category": "cold_coffee",
+    "available": true
+  },
+  {
+    "id": "coffee_008",
+    "name": "Chocolate Milk",
+    "description": "Cold milk blended with sweet chocolate.",
+    "price": 2.75,
+    "category": "milk_drink",
+    "available": true
+  }
+]
