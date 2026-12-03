@@ -1,0 +1,170 @@
+[
+  {
+    "id": "q01",
+    "query": "Cappuccino",
+    "category": "exact",
+    "expected_ids": ["coffee_001"],
+    "notes": "Exact product name match"
+  },
+  {
+    "id": "q02",
+    "query": "Iced Latte",
+    "category": "exact",
+    "expected_ids": ["coffee_002"],
+    "notes": "Exact product name match"
+  },
+  {
+    "id": "q03",
+    "query": "Green Tea",
+    "category": "exact",
+    "expected_ids": ["coffee_004"],
+    "notes": "Exact product name match"
+  },
+  {
+    "id": "q04",
+    "query": "Caramel Macchiato",
+    "category": "exact",
+    "expected_ids": ["coffee_006"],
+    "notes": "Exact product name match"
+  },
+  {
+    "id": "q05",
+    "query": "I want a cold coffee with milk",
+    "category": "semantic",
+    "expected_ids": ["coffee_002"],
+    "notes": "Iced Latte is cold espresso with milk and ice"
+  },
+  {
+    "id": "q06",
+    "query": "Show me a strong coffee",
+    "category": "semantic",
+    "expected_ids": ["coffee_001", "coffee_003", "coffee_005", "coffee_007"],
+    "notes": "Espresso and cold brew drinks"
+  },
+  {
+    "id": "q07",
+    "query": "Hot espresso drink with chocolate",
+    "category": "semantic",
+    "expected_ids": ["coffee_005"],
+    "notes": "Mocha combines espresso, chocolate, and steamed milk"
+  },
+  {
+    "id": "q08",
+    "query": "Sweet coffee with caramel and vanilla",
+    "category": "semantic",
+    "expected_ids": ["coffee_006"],
+    "notes": "Caramel Macchiato"
+  },
+  {
+    "id": "q09",
+    "query": "Smooth black coffee without milk",
+    "category": "semantic",
+    "expected_ids": ["coffee_003", "coffee_007"],
+    "notes": "Americano and Cold Brew contain no milk"
+  },
+  {
+    "id": "q10",
+    "query": "Cold sweet chocolate beverage",
+    "category": "semantic",
+    "expected_ids": ["coffee_008"],
+    "notes": "Chocolate Milk"
+  },
+  {
+    "id": "q11",
+    "query": "Give me something refreshing",
+    "category": "broad",
+    "expected_ids": ["coffee_002", "coffee_004", "coffee_007"],
+    "notes": "Green Tea is described as refreshing; Iced Latte and Cold Brew are cold drinks"
+  },
+  {
+    "id": "q12",
+    "query": "I need something sweet",
+    "category": "broad",
+    "expected_ids": ["coffee_005", "coffee_006", "coffee_008"],
+    "notes": "Chocolate Milk, Caramel Macchiato, and Mocha are sweet drinks"
+  },
+  {
+    "id": "q13",
+    "query": "I want a hot drink",
+    "category": "broad",
+    "expected_ids": ["coffee_001", "coffee_003", "coffee_005", "coffee_006"],
+    "notes": "Hot coffee category drinks"
+  },
+  {
+    "id": "q14",
+    "query": "I want an iced drink",
+    "category": "broad",
+    "expected_ids": ["coffee_002", "coffee_007", "coffee_008"],
+    "notes": "Cold beverages in the catalog"
+  },
+  {
+    "id": "q15",
+    "query": "coffee with milk",
+    "category": "ambiguous",
+    "expected_ids": ["coffee_001", "coffee_002", "coffee_005", "coffee_006"],
+    "notes": "Multiple hot and cold coffee drinks contain milk"
+  },
+  {
+    "id": "q16",
+    "query": "something cold",
+    "category": "ambiguous",
+    "expected_ids": ["coffee_002", "coffee_007", "coffee_008"],
+    "notes": "All cold beverages"
+  },
+  {
+    "id": "q17",
+    "query": "tea or coffee",
+    "category": "ambiguous",
+    "expected_ids": ["coffee_001", "coffee_002", "coffee_003", "coffee_004", "coffee_007"],
+    "notes": "General beverage request"
+  },
+  {
+    "id": "q18",
+    "query": "I want a drink without caffeine",
+    "category": "constrained",
+    "expected_ids": ["coffee_008"],
+    "notes": "Chocolate Milk is caffeine-free; tests negation handling"
+  },
+  {
+    "id": "q19",
+    "query": "Show me an affordable coffee",
+    "category": "constrained",
+    "expected_ids": ["coffee_001", "coffee_003", "coffee_007"],
+    "notes": "Lower-priced coffee options ($2.50 - $3.50)"
+  },
+  {
+    "id": "q20",
+    "query": "Non-coffee drink",
+    "category": "constrained",
+    "expected_ids": ["coffee_004", "coffee_008"],
+    "notes": "Green Tea and Chocolate Milk"
+  },
+  {
+    "id": "q21",
+    "query": "I want to buy a laptop",
+    "category": "unrelated",
+    "expected_ids": [],
+    "notes": "Out-of-domain electronics query"
+  },
+  {
+    "id": "q22",
+    "query": "How can I repair my motorcycle?",
+    "category": "unrelated",
+    "expected_ids": [],
+    "notes": "Out-of-domain automotive repair query"
+  },
+  {
+    "id": "q23",
+    "query": "Men's running shoes size 10",
+    "category": "unrelated",
+    "expected_ids": [],
+    "notes": "Out-of-domain apparel query"
+  },
+  {
+    "id": "q24",
+    "query": "Wireless noise cancelling headphones",
+    "category": "unrelated",
+    "expected_ids": [],
+    "notes": "Out-of-domain audio hardware query"
+  }
+]

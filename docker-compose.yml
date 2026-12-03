@@ -1,0 +1,23 @@
+services:
+  semantic-search-api:
+    build: .
+    container_name: chroma-semantic-search-api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_PATH: /app/database
+      COLLECTION_NAME: coffee_products
+      LOG_LEVEL: INFO
+    volumes:
+      - ./database:/app/database
+      - huggingface_cache:/root/.cache/huggingface
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  huggingface_cache:

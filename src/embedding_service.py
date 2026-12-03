@@ -23,9 +23,10 @@ class EmbeddingService:
 
         return embedding.tolist()
 
-    def generate_embeddings(self, texts: list[str]):
+    def generate_embeddings(self, texts: list[str], batch_size: int = 32):
         embeddings = self.model.encode(
             texts,
+            batch_size=batch_size,
             normalize_embeddings=True,
             convert_to_numpy=True
         )

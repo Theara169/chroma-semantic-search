@@ -63,6 +63,53 @@ class VectorStore:
 
         print(f"Stored {len(products)} products.")
 
+    def upsert_records(
+        self,
+        ids: list[str],
+        documents: list[str],
+        embeddings: list[list[float]],
+        metadatas: list[dict]
+    ) -> None:
+        """Upsert precomputed product records into ChromaDB."""
+        if not ids:
+            return
+
+        self.collection.upsert(
+            ids=ids,
+            documents=documents,
+            embeddings=embeddings,
+            metadatas=metadatas
+        )
+
+    def update_metadata(
+        self,
+        ids: list[str],
+        metadatas: list[dict]
+    ) -> None:
+        """Update only metadata for existing records without modifying embeddings."""
+        if not ids:
+            return
+
+        self.collection.update(
+            ids=ids,
+            metadatas=metadatas
+        )
+
+    def get_all_products(self) -> dict:
+        """Fetch all stored product IDs, documents, and metadata."""
+        return self.collection.get(
+            include=["documents", "metadatas"]
+        )
+
+    def delete_products(self, product_ids: list[str]) -> None:
+        """Delete multiple products by ID."""
+        if not product_ids:
+            return
+
+        self.collection.delete(
+            ids=product_ids
+        )
+
     def search(
         self,
         query_embedding: list[float],
