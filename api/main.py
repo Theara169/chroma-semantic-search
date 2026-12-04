@@ -11,6 +11,7 @@ from src.config import RERANKER_ENABLED
 from src.embedding_service import EmbeddingService
 from src.ingestion_service import IngestionService
 from src.logging_config import configure_logging
+from src.observability import MetricsCollector
 from src.ranking_service import RerankerService
 from src.search_service import SearchService
 from src.vector_store import VectorStore
@@ -31,6 +32,7 @@ async def lifespan(app: FastAPI):
     app.state.vector_store = vector_store
     app.state.reranker_service = reranker_service
     app.state.ingestion_jobs = {}
+    app.state.metrics_collector = MetricsCollector()
     app.state.ingestion_service = IngestionService(
         embedding_service=embedding_service,
         vector_store=vector_store,
@@ -68,6 +70,18 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(search_router)
     app.include_router(products_router)
+
+    @app.get("/", tags=["root"])
+    def root() -> dict:
+        """Root endpoint with API overview and documentation links."""
+        return {
+            "service": "Semantic Product Search API",
+            "status": "running",
+            "docs": "/docs",
+            "health": "/health",
+            "search": "/search?q=cold+coffee+with+milk",
+        }
+
     return app
 
 

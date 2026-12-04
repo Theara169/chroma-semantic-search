@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -88,6 +89,7 @@ class IngestionService:
     ):
         self.embedding_service = embedding_service
         self.vector_store = vector_store
+        self._ingest_lock = threading.Lock()
 
     def ingest_products(
         self,
@@ -100,6 +102,20 @@ class IngestionService:
             raise ValueError("batch_size must be a positive integer.")
 
         validate_products(products)
+
+        with self._ingest_lock:
+            return self._ingest_products_locked(
+                products=products,
+                batch_size=batch_size,
+                delete_missing=delete_missing,
+            )
+
+    def _ingest_products_locked(
+        self,
+        products: list[dict[str, Any]],
+        batch_size: int,
+        delete_missing: bool,
+    ) -> dict[str, int]:
 
         existing = self.vector_store.get_all_products()
         existing_ids: list[str] = existing.get("ids", [])

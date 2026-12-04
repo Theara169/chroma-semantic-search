@@ -34,3 +34,12 @@ def health_check(
             else None
         ),
     )
+
+
+@router.get("/metrics")
+def get_metrics(request: Request) -> dict:
+    """Return retrieval, latency, ingestion, and memory observability metrics."""
+    collector = getattr(request.app.state, "metrics_collector", None)
+    if collector is None:
+        return {"status": "metrics_not_initialized"}
+    return collector.snapshot()

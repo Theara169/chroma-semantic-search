@@ -23,6 +23,10 @@ def api_client(tmp_path_factory):
 
 
 def test_health_endpoint(api_client: TestClient):
+    root_res = api_client.get("/")
+    assert root_res.status_code == 200
+    assert root_res.json()["docs"] == "/docs"
+
     res = api_client.get("/health")
     assert res.status_code == 200
     body = res.json()
