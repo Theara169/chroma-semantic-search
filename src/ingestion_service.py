@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from src.config import PRODUCTS_PATH
+from src.config import EMBEDDING_MODEL_NAME, EMBEDDING_MODEL_VERSION, PRODUCTS_PATH
 from src.embedding_service import EmbeddingService
 from src.vector_store import VectorStore
 
@@ -23,15 +23,26 @@ def compute_content_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def build_product_metadata(product: dict[str, Any], content_hash: str) -> dict[str, Any]:
+def build_product_metadata(
+    product: dict[str, Any],
+    content_hash: str,
+    embedding_model: str = EMBEDDING_MODEL_NAME,
+    embedding_version: str = EMBEDDING_MODEL_VERSION,
+    tenant_id: str | None = None,
+) -> dict[str, Any]:
     """Build ChromaDB-compatible metadata while preserving existing fields."""
-    return {
+    metadata: dict[str, Any] = {
         "name": str(product["name"]),
         "price": float(product["price"]),
         "category": str(product["category"]),
         "available": bool(product["available"]),
         "content_hash": content_hash,
+        "embedding_model": embedding_model,
+        "embedding_version": embedding_version,
     }
+    if tenant_id is not None:
+        metadata["tenant_id"] = tenant_id
+    return metadata
 
 
 def validate_products(products: list[dict[str, Any]]) -> None:
@@ -107,11 +118,23 @@ class IngestionService:
         to_update_metadata: list[tuple[str, dict[str, Any]]] = []
         unchanged_count = 0
 
+        model_name = getattr(self.embedding_service, "model_name", EMBEDDING_MODEL_NAME)
+        model_version = getattr(
+            self.embedding_service, "model_version", EMBEDDING_MODEL_VERSION
+        )
+        tenant_id = getattr(self.vector_store, "tenant_id", None)
+
         for product in products:
             product_id = product["id"]
             document = build_searchable_text(product)
             content_hash = compute_content_hash(document)
-            new_metadata = build_product_metadata(product, content_hash)
+            new_metadata = build_product_metadata(
+                product=product,
+                content_hash=content_hash,
+                embedding_model=model_name,
+                embedding_version=model_version,
+                tenant_id=tenant_id,
+            )
 
             if product_id not in existing_by_id:
                 to_embed.append((product_id, document, new_metadata, True))
@@ -123,7 +146,13 @@ class IngestionService:
                 # Backward-compatible check for records created before content_hash existed
                 stored_hash = compute_content_hash(stored_doc)
 
-            if stored_hash != content_hash:
+            stored_model = stored_meta.get("embedding_model")
+            stored_version = stored_meta.get("embedding_version")
+            model_changed = stored_model is not None and (
+                stored_model != model_name or stored_version != model_version
+            )
+
+            if stored_hash != content_hash or model_changed:
                 to_embed.append((product_id, document, new_metadata, False))
             elif stored_meta != new_metadata:
                 to_update_metadata.append((product_id, new_metadata))

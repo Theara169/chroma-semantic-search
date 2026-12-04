@@ -1,15 +1,17 @@
 import logging
+from typing import Literal
 
 from pydantic import ValidationError
 
 from src.config import DEFAULT_MAX_DISTANCE, DEFAULT_RERANK_CANDIDATES, DEFAULT_TOP_K
 from src.embedding_service import EmbeddingService
-from src.keyword_search import bm25_search
+from src.keyword_search import bm25_search, preprocess_query
 from src.ranking_service import (
     RerankerService,
     build_where_filter,
     filter_and_rank_results,
     reciprocal_rank_fusion,
+    weighted_score_fusion,
 )
 from src.schemas import SearchRequest, SearchResponse
 from src.vector_store import VectorStore
@@ -52,6 +54,7 @@ class SearchService:
             available_only=request.available_only,
             min_price=request.min_price,
             max_price=request.max_price,
+            tenant_id=getattr(self.vector_store, "tenant_id", None),
         )
 
         # Ensure we fetch enough candidates to satisfy pagination, capped at store size
@@ -145,13 +148,14 @@ class SearchService:
 
         records = self.vector_store.get_all_products()
         return bm25_search(
-            query=request.query,
+            query=preprocess_query(request.query),
             records=records,
             top_k=request.top_k,
             category=request.category,
             available_only=request.available_only,
             min_price=request.min_price,
             max_price=request.max_price,
+            tenant_id=getattr(self.vector_store, "tenant_id", None),
         )
 
     def hybrid_search_products(
@@ -163,13 +167,14 @@ class SearchService:
         min_price: float | None = None,
         max_price: float | None = None,
         max_distance: float | None = DEFAULT_MAX_DISTANCE,
+        fusion_method: Literal["rrf", "weighted"] = "rrf",
         rrf_k: int = 60,
         semantic_weight: float = 1.0,
         keyword_weight: float = 1.0,
         offset: int = 0,
         limit: int | None = None,
     ) -> list[dict]:
-        """Combine semantic search and BM25 keyword search using Reciprocal Rank Fusion."""
+        """Combine semantic search and BM25 keyword search using RRF or weighted score fusion."""
         try:
             request = SearchRequest(
                 query=query,
@@ -185,36 +190,56 @@ class SearchService:
         except ValidationError as exc:
             raise ValueError(str(exc)) from exc
 
+        cleaned_query = preprocess_query(request.query)
         candidate_k = max(request.top_k * 2, request.offset + (request.limit or request.top_k))
 
         semantic_results = [
             item.model_dump()
             for item in self.search(
-                request.model_copy(update={"top_k": candidate_k, "offset": 0, "limit": None})
+                request.model_copy(
+                    update={
+                        "query": cleaned_query,
+                        "top_k": candidate_k,
+                        "offset": 0,
+                        "limit": None,
+                    }
+                )
             ).results
         ]
 
         records = self.vector_store.get_all_products()
         keyword_results = bm25_search(
-            query=request.query,
+            query=cleaned_query,
             records=records,
             top_k=candidate_k,
             category=request.category,
             available_only=request.available_only,
             min_price=request.min_price,
             max_price=request.max_price,
+            tenant_id=getattr(self.vector_store, "tenant_id", None),
         )
 
         final_limit = request.limit if request.limit is not None else request.top_k
-        return reciprocal_rank_fusion(
-            semantic_results=semantic_results,
-            keyword_results=keyword_results,
-            rrf_k=rrf_k,
-            semantic_weight=semantic_weight,
-            keyword_weight=keyword_weight,
-            offset=request.offset,
-            limit=final_limit,
-        )
+        if fusion_method == "weighted":
+            return weighted_score_fusion(
+                semantic_results=semantic_results,
+                keyword_results=keyword_results,
+                semantic_weight=semantic_weight,
+                keyword_weight=keyword_weight,
+                offset=request.offset,
+                limit=final_limit,
+            )
+        if fusion_method == "rrf":
+            return reciprocal_rank_fusion(
+                semantic_results=semantic_results,
+                keyword_results=keyword_results,
+                rrf_k=rrf_k,
+                semantic_weight=semantic_weight,
+                keyword_weight=keyword_weight,
+                offset=request.offset,
+                limit=final_limit,
+            )
+        raise ValueError(f"Unsupported fusion_method '{fusion_method}'. Expected 'rrf' or 'weighted'.")
 
     def reranked_search_products(
         self,
@@ -227,12 +252,15 @@ class SearchService:
         min_price: float | None = None,
         max_price: float | None = None,
         max_distance: float | None = DEFAULT_MAX_DISTANCE,
+        min_rerank_score: float | None = None,
         offset: int = 0,
         limit: int | None = None,
     ) -> list[dict]:
         """Retrieve an initial candidate set, then reorder it with a cross-encoder reranker."""
         if self.reranker_service is None:
             raise ValueError("RerankerService is not configured on SearchService.")
+        if candidate_k < 1:
+            raise ValueError("candidate_k must be >= 1.")
 
         fetch_k = max(candidate_k, offset + (limit or top_k))
         if use_hybrid:
@@ -258,8 +286,9 @@ class SearchService:
 
         final_limit = limit if limit is not None else top_k
         return self.reranker_service.rerank(
-            query=query,
+            query=preprocess_query(query),
             candidates=candidates,
+            min_score=min_rerank_score,
             offset=offset,
             limit=final_limit,
         )

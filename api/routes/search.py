@@ -22,7 +22,7 @@ def search_products(
     max_distance: float | None = Query(default=DEFAULT_MAX_DISTANCE, ge=0.0, le=2.0),
     offset: int = Query(default=0, ge=0),
     limit: int | None = Query(default=None, ge=1, le=MAX_TOP_K),
-    mode: Literal["semantic", "hybrid", "keyword"] = Query(default="semantic"),
+    mode: Literal["semantic", "hybrid", "keyword", "reranked"] = Query(default="semantic"),
     search_service: SearchService = Depends(get_search_service),
 ) -> SearchResponse:
     """Search products using semantic, hybrid (RRF), or keyword (BM25) retrieval."""
@@ -44,7 +44,19 @@ def search_products(
     if mode == "semantic":
         return search_service.search(request)
 
-    if mode == "hybrid":
+    if mode == "reranked":
+        items = search_service.reranked_search_products(
+            query=request.query,
+            top_k=request.top_k,
+            category=request.category,
+            available_only=request.available_only,
+            min_price=request.min_price,
+            max_price=request.max_price,
+            max_distance=request.max_distance,
+            offset=request.offset,
+            limit=request.limit,
+        )
+    elif mode == "hybrid":
         items = search_service.hybrid_search_products(
             query=request.query,
             top_k=request.top_k,

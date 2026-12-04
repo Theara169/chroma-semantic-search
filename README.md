@@ -142,19 +142,65 @@ Return Top-K Results
 ```text
 chroma-semantic-search/
 │
+├── api/
+│   ├── __init__.py
+│   ├── dependencies.py
+│   ├── main.py
+│   └── routes/
+│       ├── __init__.py
+│       ├── health.py
+│       ├── products.py
+│       └── search.py
+│
 ├── data/
-│   └── products.json
+│   ├── products.json
+│   └── evaluation_queries.json
 │
 ├── database/
 │   └── ChromaDB persistent storage
+│
+├── scripts/
+│   ├── backup_database.py
+│   ├── benchmark_hybrid.py
+│   ├── benchmark_performance.py
+│   ├── benchmark_reranking.py
+│   ├── benchmark_scale_and_reliability.py
+│   ├── evaluate_search.py
+│   ├── ingest_products.py
+│   └── run_experiments.py
 │
 ├── src/
 │   ├── __init__.py
 │   ├── config.py
 │   ├── embedding_service.py
-│   ├── vector_store.py
-│   └── search_service.py
+│   ├── evaluation.py
+│   ├── ingestion_service.py
+│   ├── keyword_search.py
+│   ├── logging_config.py
+│   ├── performance_benchmark.py
+│   ├── ranking_service.py
+│   ├── retrieval_pipeline.py
+│   ├── schemas.py
+│   ├── search_service.py
+│   └── vector_store.py
 │
+├── tests/
+│   ├── test_api.py
+│   ├── test_api_routes.py
+│   ├── test_embeddings.py
+│   ├── test_hybrid_search.py
+│   ├── test_ingestion.py
+│   ├── test_multi_tenant.py
+│   ├── test_performance_benchmark.py
+│   ├── test_reranking.py
+│   ├── test_retrieval_pipeline.py
+│   ├── test_search.py
+│   └── test_search_evaluation.py
+│
+├── .env.example
+├── .dockerignore
+├── Dockerfile
+├── docker-compose.yml
 ├── main.py
 ├── requirements.txt
 ├── .gitignore
@@ -314,10 +360,33 @@ This combines semantic retrieval with exact structured conditions.
 - [x] Product retrieval by ID
 - [x] Product deletion
 - [x] Modular Python architecture
-- [ ] FastAPI backend integration
-- [ ] Search evaluation and benchmarking
+- [x] FastAPI backend integration (`/health`, `/search`, `/products`, `/products/ingest`)
+- [x] Search evaluation and benchmarking (`Precision@K`, `Recall@K`, `MRR`, `NDCG@K`, `Hit Rate@K`)
+- [x] Hybrid search (BM25 + RRF & weighted score fusion) and cross-encoder reranking
+- [x] Multi-tenant collection isolation and LRU query embedding cache
+- [x] Docker & Docker Compose deployment with persistent storage and backup script
 - [ ] RAG implementation
 - [ ] Frontend integration
+
+### Quick Commands
+
+```powershell
+# Incremental ingestion
+python scripts/ingest_products.py
+
+# Search evaluation & experiments
+python scripts/evaluate_search.py
+python scripts/run_experiments.py
+
+# Run FastAPI server locally
+uvicorn api.main:app --reload
+
+# Run tests
+python -m pytest -v
+
+# Run with Docker Compose
+docker compose up --build
+```
 
 ## 9. Future Improvements
 

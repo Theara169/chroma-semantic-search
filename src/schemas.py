@@ -121,11 +121,24 @@ class ProductResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    """Health check response."""
+    """Health check response with model, index, and cache observability."""
 
     status: str
     collection_name: str
     product_count: int = Field(ge=0)
+    embedding_model: dict[str, Any] | None = None
+    index_config: dict[str, Any] | None = None
+    cache_stats: dict[str, Any] | None = None
+
+
+class IngestionJobResponse(BaseModel):
+    """Status response for background batch ingestion jobs."""
+
+    job_id: str
+    status: str
+    submitted_count: int = Field(ge=0)
+    summary: dict[str, int] | None = None
+    error: str | None = None
 
 
 class DeleteResponse(BaseModel):

@@ -43,20 +43,20 @@ def main() -> None:
         ("Semantic Only", SearchAdapter(search_service.search_products), 0.80),
         ("Hybrid (RRF)", SearchAdapter(search_service.hybrid_search_products), 0.80),
         (
-            "Hybrid + Reranker",
+            "Hybrid + Rerank (c=10)",
             SearchAdapter(search_service.reranked_search_products),
             0.80,
         ),
     ]
 
-    print("\n" + "=" * 102)
-    print("STAGE 5: BEFORE vs AFTER RERANKING BENCHMARK (K = 5)")
-    print("=" * 102)
+    print("\n" + "=" * 116)
+    print("STAGE 5: BEFORE vs AFTER RERANKING BENCHMARK (36 QUERIES, K = 5)")
+    print("=" * 116)
     print(
-        f"{'Strategy':<20} | {'Precision@5':>11} | {'Recall@5':>8} | {'MRR':>6} | "
-        f"{'FP Rate':>7} | {'FN Rate':>7} | {'Latency(ms)':>11}"
+        f"{'Strategy':<22} | {'P@5':>6} | {'R@5':>6} | {'MRR':>6} | "
+        f"{'NDCG@5':>6} | {'Hit@5':>6} | {'FP':>6} | {'FN':>6} | {'Latency(ms)':>11}"
     )
-    print("-" * 102)
+    print("-" * 116)
 
     for name, adapter, max_dist in strategies:
         report = evaluate_queries(
@@ -66,15 +66,17 @@ def main() -> None:
             max_distance=max_dist,
         )
         print(
-            f"{name:<20} | "
-            f"{report['avg_precision_at_k']:>11.4f} | "
-            f"{report['avg_recall_at_k']:>8.4f} | "
+            f"{name:<22} | "
+            f"{report['avg_precision_at_k']:>6.4f} | "
+            f"{report['avg_recall_at_k']:>6.4f} | "
             f"{report['mrr']:>6.4f} | "
-            f"{report['false_positive_rate']:>7.4f} | "
-            f"{report['false_negative_rate']:>7.4f} | "
+            f"{report['avg_ndcg_at_k']:>6.4f} | "
+            f"{report['hit_rate_at_k']:>6.4f} | "
+            f"{report['false_positive_rate']:>6.4f} | "
+            f"{report['false_negative_rate']:>6.4f} | "
             f"{report['avg_latency_ms']:>11.2f}"
         )
-    print("=" * 102)
+    print("=" * 116)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import json
+import math
 import time
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,44 @@ def reciprocal_rank(
     return 0.0
 
 
+def hit_rate_at_k(
+    retrieved_ids: list[str],
+    expected_ids: list[str],
+    k: int,
+) -> float:
+    """Compute Hit Rate@K = 1.0 if at least one expected item is in top-K, else 0.0."""
+    if k <= 0:
+        raise ValueError("k must be a positive integer.")
+
+    if not expected_ids:
+        return 0.0
+
+    return 1.0 if (set(retrieved_ids[:k]) & set(expected_ids)) else 0.0
+
+
+def ndcg_at_k(
+    retrieved_ids: list[str],
+    expected_ids: list[str],
+    k: int,
+) -> float:
+    """Compute Normalized Discounted Cumulative Gain (NDCG@K) for binary relevance."""
+    if k <= 0:
+        raise ValueError("k must be a positive integer.")
+
+    if not expected_ids:
+        return 0.0
+
+    expected_set = set(expected_ids)
+    dcg = 0.0
+    for rank, product_id in enumerate(retrieved_ids[:k], start=1):
+        if product_id in expected_set:
+            dcg += 1.0 / math.log2(rank + 1)
+
+    ideal_hits = min(k, len(expected_set))
+    idcg = sum(1.0 / math.log2(rank + 1) for rank in range(1, ideal_hits + 1))
+    return dcg / idcg if idcg > 0.0 else 0.0
+
+
 def evaluate_queries(
     search_service: Any,
     queries: list[dict[str, Any]],
@@ -84,6 +123,8 @@ def evaluate_queries(
     precisions: list[float] = []
     recalls: list[float] = []
     reciprocal_ranks: list[float] = []
+    ndcgs: list[float] = []
+    hit_rates: list[float] = []
     latencies_ms: list[float] = []
 
     empty_results_count = 0
@@ -126,9 +167,13 @@ def evaluate_queries(
             p_at_k = precision_at_k(retrieved_ids, expected_ids, top_k)
             r_at_k = recall_at_k(retrieved_ids, expected_ids, top_k)
             rr = reciprocal_rank(retrieved_ids, expected_ids, top_k)
+            ndcg = ndcg_at_k(retrieved_ids, expected_ids, top_k)
+            hit = hit_rate_at_k(retrieved_ids, expected_ids, top_k)
             precisions.append(p_at_k)
             recalls.append(r_at_k)
             reciprocal_ranks.append(rr)
+            ndcgs.append(ndcg)
+            hit_rates.append(hit)
 
             relevant_hits = len(set(retrieved_ids[:top_k]) & set(expected_ids))
             if relevant_hits == 0:
@@ -165,6 +210,12 @@ def evaluate_queries(
             sum(reciprocal_ranks) / len(reciprocal_ranks)
             if reciprocal_ranks
             else 0.0
+        ),
+        "avg_ndcg_at_k": (
+            sum(ndcgs) / len(ndcgs) if ndcgs else 0.0
+        ),
+        "hit_rate_at_k": (
+            sum(hit_rates) / len(hit_rates) if hit_rates else 0.0
         ),
         "empty_result_rate": empty_results_count / total_queries,
         "false_positive_rate": (

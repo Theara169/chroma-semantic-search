@@ -11,9 +11,12 @@ from src.embedding_service import EmbeddingService
 from src.evaluation import (
     compare_thresholds,
     evaluate_queries,
+    hit_rate_at_k,
     load_evaluation_queries,
+    ndcg_at_k,
     precision_at_k,
     recall_at_k,
+    reciprocal_rank,
 )
 from src.search_service import SearchService
 from src.vector_store import VectorStore
@@ -57,13 +60,26 @@ def test_recall_at_k():
 
 def test_evaluation_dataset_structure():
     queries = load_evaluation_queries()
-    assert len(queries) >= 20
+    assert len(queries) >= 30
     categories = {q["category"] for q in queries}
     assert "exact" in categories
     assert "semantic" in categories
+    assert "typo" in categories
+    assert "multi_constraint" in categories
     assert "unrelated" in categories
     assert any(len(q["expected_ids"]) == 0 for q in queries)
     assert any(len(q["expected_ids"]) > 0 for q in queries)
+
+
+def test_ndcg_hit_rate_and_mrr():
+    assert hit_rate_at_k(["a", "b"], ["b"], k=2) == 1.0
+    assert hit_rate_at_k(["a", "b"], ["c"], k=2) == 0.0
+    assert reciprocal_rank(["a", "b", "c"], ["b", "c"], k=3) == pytest.approx(0.5)
+
+    # Ideal ordering -> NDCG@2 == 1.0
+    assert ndcg_at_k(["a", "b"], ["a", "b"], k=2) == pytest.approx(1.0)
+    # Relevant item at rank 2 instead of rank 1 -> 1/log2(3) / 1.0
+    assert ndcg_at_k(["x", "a"], ["a"], k=2) == pytest.approx(1.0 / 1.5849625, rel=1e-4)
 
 
 def test_evaluate_queries_and_threshold_comparison():

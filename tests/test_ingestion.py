@@ -191,3 +191,23 @@ def test_batch_processing(isolated_store: VectorStore):
     assert len(spy.calls) == 2
     assert [len(batch) for batch in spy.calls] == [2, 1]
     assert isolated_store.count() == 3
+
+
+def test_model_version_change_triggers_reembedding(isolated_store: VectorStore):
+    spy = SpyEmbeddingService()
+    spy.model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    spy.model_version = "v1"
+    service = IngestionService(embedding_service=spy, vector_store=isolated_store)
+    products = make_sample_products()
+
+    first = service.ingest_products(products)
+    assert first["inserted"] == 3
+
+    # Upgrade model_version -> unchanged text must be re-embedded
+    spy.calls.clear()
+    spy.model_version = "v2"
+    second = service.ingest_products(products)
+    assert second["reembedded"] == 3
+    assert second["unchanged"] == 0
+    assert len(spy.calls) == 1
+    assert len(spy.calls[0]) == 3

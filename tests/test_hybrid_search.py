@@ -4,8 +4,8 @@ import pytest
 
 from src.embedding_service import EmbeddingService
 from src.ingestion_service import IngestionService, load_products_from_json
-from src.keyword_search import bm25_search
-from src.ranking_service import reciprocal_rank_fusion
+from src.keyword_search import bm25_search, preprocess_query
+from src.ranking_service import reciprocal_rank_fusion, weighted_score_fusion
 from src.search_service import SearchService
 from src.vector_store import VectorStore
 
@@ -99,3 +99,48 @@ def test_hybrid_search_integration(hybrid_search_service: SearchService):
     # Unrelated query rejected
     unrelated = hybrid_search_service.hybrid_search_products("I want to buy a laptop", top_k=5)
     assert unrelated == []
+
+
+def test_preprocess_query_and_weighted_score_fusion():
+    assert preprocess_query("  Iced   Latte!! ") == "Iced Latte"
+    assert preprocess_query("coffee_006?") == "coffee_006"
+
+    semantic = [
+        {"id": "coffee_008", "document": "doc8", "metadata": {}, "distance": 0.38, "similarity": 0.62},
+        {"id": "coffee_002", "document": "doc2", "metadata": {}, "distance": 0.45, "similarity": 0.55},
+    ]
+    keyword = [
+        {"id": "coffee_002", "document": "doc2", "metadata": {}, "bm25_score": 4.2},
+    ]
+
+    fused_sem_heavy = weighted_score_fusion(
+        semantic,
+        keyword,
+        semantic_weight=0.6,
+        keyword_weight=0.4,
+    )
+    assert fused_sem_heavy[0]["id"] == "coffee_008"
+    assert fused_sem_heavy[0]["hybrid_score"] == pytest.approx(0.6)
+
+    fused_kw_heavy = weighted_score_fusion(
+        semantic,
+        keyword,
+        semantic_weight=0.4,
+        keyword_weight=0.6,
+    )
+    assert fused_kw_heavy[0]["id"] == "coffee_002"
+    assert fused_kw_heavy[0]["normalized_keyword_score"] == pytest.approx(1.0)
+    assert fused_kw_heavy[0]["hybrid_score"] == pytest.approx(0.6)
+
+
+def test_hybrid_search_weighted_mode(hybrid_search_service: SearchService):
+    results = hybrid_search_service.hybrid_search_products(
+        "  Iced   Latte! ",
+        top_k=3,
+        fusion_method="weighted",
+        semantic_weight=0.6,
+        keyword_weight=0.4,
+    )
+    assert len(results) > 0
+    assert results[0]["id"] == "coffee_002"
+    assert "hybrid_score" in results[0]

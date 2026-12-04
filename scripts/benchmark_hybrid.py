@@ -1,4 +1,5 @@
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Callable
 
@@ -48,16 +49,31 @@ def main() -> None:
             None,
         ),
         ("Hybrid (RRF, k=60)", SearchAdapter(search_service.hybrid_search_products), 0.80),
+        (
+            "Hybrid (Weighted)",
+            SearchAdapter(
+                lambda query, top_k=5, max_distance=0.80: search_service.hybrid_search_products(
+                    query=query,
+                    top_k=top_k,
+                    max_distance=max_distance,
+                    fusion_method="weighted",
+                    semantic_weight=0.6,
+                    keyword_weight=0.4,
+                )
+            ),
+            0.80,
+        ),
     ]
 
-    print("\n" + "=" * 92)
-    print("STAGE 4: SEMANTIC vs KEYWORD vs HYBRID (RRF) BENCHMARK (K = 5)")
-    print("=" * 92)
+    reports = []
+    print("\n" + "=" * 114)
+    print("STAGE 4: SEMANTIC vs KEYWORD vs HYBRID (RRF & WEIGHTED) BENCHMARK (36 QUERIES, K = 5)")
+    print("=" * 114)
     print(
-        f"{'Strategy':<22} | {'Precision@5':>11} | {'Recall@5':>8} | "
-        f"{'EmptyRate':>9} | {'FP Rate':>7} | {'FN Rate':>7} | {'Latency(ms)':>11}"
+        f"{'Strategy':<20} | {'P@5':>6} | {'R@5':>6} | {'MRR':>6} | "
+        f"{'NDCG@5':>6} | {'Hit@5':>6} | {'FP':>6} | {'FN':>6} | {'Latency(ms)':>11}"
     )
-    print("-" * 92)
+    print("-" * 114)
 
     for name, adapter, max_dist in strategies:
         report = evaluate_queries(
@@ -66,16 +82,38 @@ def main() -> None:
             top_k=5,
             max_distance=max_dist,
         )
+        reports.append((name, report))
         print(
-            f"{name:<22} | "
-            f"{report['avg_precision_at_k']:>11.4f} | "
-            f"{report['avg_recall_at_k']:>8.4f} | "
-            f"{report['empty_result_rate']:>9.4f} | "
-            f"{report['false_positive_rate']:>7.4f} | "
-            f"{report['false_negative_rate']:>7.4f} | "
+            f"{name:<20} | "
+            f"{report['avg_precision_at_k']:>6.4f} | "
+            f"{report['avg_recall_at_k']:>6.4f} | "
+            f"{report['mrr']:>6.4f} | "
+            f"{report['avg_ndcg_at_k']:>6.4f} | "
+            f"{report['hit_rate_at_k']:>6.4f} | "
+            f"{report['false_positive_rate']:>6.4f} | "
+            f"{report['false_negative_rate']:>6.4f} | "
             f"{report['avg_latency_ms']:>11.2f}"
         )
-    print("=" * 92)
+    print("=" * 114)
+
+    # Per-category Recall@5 comparison across relevant query types
+    categories = ["exact", "semantic", "broad", "ambiguous", "constrained", "typo", "multi_constraint"]
+    print("\nPER-CATEGORY RECALL@5 BY QUERY TYPE:")
+    print("-" * 96)
+    print(f"{'Category':<18} | " + " | ".join(f"{name:<16}" for name, _ in reports))
+    print("-" * 96)
+    for cat in categories:
+        row_vals = []
+        for _, rep in reports:
+            cat_items = [
+                item["recall_at_k"]
+                for item in rep["per_query"]
+                if item["category"] == cat and item["recall_at_k"] is not None
+            ]
+            avg_r = sum(cat_items) / len(cat_items) if cat_items else 0.0
+            row_vals.append(f"{avg_r:<16.4f}")
+        print(f"{cat:<18} | " + " | ".join(row_vals))
+    print("=" * 96)
 
 
 if __name__ == "__main__":

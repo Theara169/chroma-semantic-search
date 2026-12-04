@@ -52,14 +52,14 @@ def main() -> None:
     print("-" * 88)
     print(
         f"{'M (max_nb)':>10} | {'ef_const':>8} | {'ef_search':>9} | "
-        f"{'Build(s)':>8} | {'Avg(ms)':>8} | {'P95(ms)':>8} | {'Recall@10':>9}"
+        f"{'Build(s)':>8} | {'Avg(ms)':>8} | {'P95(ms)':>8} | {'Recall@10':>9} | {'Size(MB)':>8}"
     )
-    print("-" * 88)
+    print("-" * 99)
     for row in hnsw_report["hnsw_results"]:
         print(
             f"{row['max_neighbors']:>10} | {row['ef_construction']:>8} | {row['ef_search']:>9} | "
             f"{row['build_time_s']:>8.3f} | {row['avg_query_ms']:>8.3f} | "
-            f"{row['p95_query_ms']:>8.3f} | {row['recall_at_k']:>9.4f}"
+            f"{row['p95_query_ms']:>8.3f} | {row['recall_at_k']:>9.4f} | {row['index_size_mb']:>8.3f}"
         )
 
     # 2. Batch embedding generation benchmark

@@ -32,6 +32,12 @@ STOPWORDS = frozenset(
 )
 
 
+def preprocess_query(query: str) -> str:
+    """Normalize whitespace and strip noisy outer punctuation while preserving SKUs."""
+    cleaned = re.sub(r"\s+", " ", query.strip())
+    return cleaned.strip(".,!?;:\"'")
+
+
 def tokenize(text: str, remove_stopwords: bool = True) -> list[str]:
     """Tokenize text into lowercase alphanumeric/identifier terms."""
     tokens = re.findall(r"[a-z0-9_-]+", text.lower())
@@ -46,8 +52,11 @@ def matches_metadata_filters(
     available_only: bool = False,
     min_price: float | None = None,
     max_price: float | None = None,
+    tenant_id: str | None = None,
 ) -> bool:
     """Check whether a product's metadata satisfies all business filters."""
+    if tenant_id is not None and metadata.get("tenant_id") != tenant_id:
+        return False
     if category and metadata.get("category") != category:
         return False
     if available_only and metadata.get("available") is not True:
@@ -70,6 +79,7 @@ def bm25_search(
     available_only: bool = False,
     min_price: float | None = None,
     max_price: float | None = None,
+    tenant_id: str | None = None,
     k1: float = 1.5,
     b: float = 0.75,
 ) -> list[dict[str, Any]]:
@@ -91,6 +101,7 @@ def bm25_search(
             available_only=available_only,
             min_price=min_price,
             max_price=max_price,
+            tenant_id=tenant_id,
         ):
             continue
 

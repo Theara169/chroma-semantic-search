@@ -44,6 +44,15 @@ def test_reranker_reorders_candidates_and_assigns_rank():
     assert reranked[0]["rerank_score"] == pytest.approx(9.5)
     assert reranker.rerank("anything", []) == []
 
+    # min_score filters out low-relevance candidates
+    filtered = reranker.rerank(
+        query="I want a cold coffee with milk",
+        candidates=candidates,
+        min_score=5.0,
+    )
+    assert [item["id"] for item in filtered] == ["coffee_002"]
+    assert reranker.get_model_info()["batch_size"] == 32
+
 
 def test_reranked_search_requires_configured_reranker(tmp_path: Path, monkeypatch):
     monkeypatch.setattr("src.vector_store.DATABASE_PATH", str(tmp_path))

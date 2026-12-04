@@ -1,11 +1,88 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import uuid
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 
 from api.dependencies import get_ingestion_service, get_vector_store
 from src.ingestion_service import IngestionService
-from src.schemas import DeleteResponse, ProductCreate, ProductResponse, ProductUpdate
+from src.schemas import (
+    DeleteResponse,
+    IngestionJobResponse,
+    ProductCreate,
+    ProductResponse,
+    ProductUpdate,
+)
 from src.vector_store import VectorStore
 
 router = APIRouter(prefix="/products", tags=["products"])
+
+
+def _run_background_ingestion(
+    job_id: str,
+    products: list[dict],
+    ingestion_service: IngestionService,
+    jobs_store: dict[str, dict],
+) -> None:
+    jobs_store[job_id]["status"] = "running"
+    try:
+        summary = ingestion_service.ingest_products(products)
+        jobs_store[job_id]["status"] = "completed"
+        jobs_store[job_id]["summary"] = summary
+    except Exception as exc:
+        jobs_store[job_id]["status"] = "failed"
+        jobs_store[job_id]["error"] = str(exc)
+
+
+@router.post(
+    "/ingest",
+    response_model=IngestionJobResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def ingest_products_background(
+    payload: list[ProductCreate],
+    background_tasks: BackgroundTasks,
+    request: Request,
+    ingestion_service: IngestionService = Depends(get_ingestion_service),
+) -> IngestionJobResponse:
+    """Queue a batch product ingestion job to run in the background."""
+    if not payload:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Product list cannot be empty.",
+        )
+
+    jobs_store = getattr(request.app.state, "ingestion_jobs", None)
+    if jobs_store is None:
+        request.app.state.ingestion_jobs = {}
+        jobs_store = request.app.state.ingestion_jobs
+
+    job_id = uuid.uuid4().hex[:12]
+    jobs_store[job_id] = {
+        "job_id": job_id,
+        "status": "queued",
+        "submitted_count": len(payload),
+        "summary": None,
+        "error": None,
+    }
+    background_tasks.add_task(
+        _run_background_ingestion,
+        job_id,
+        [item.model_dump() for item in payload],
+        ingestion_service,
+        jobs_store,
+    )
+    return IngestionJobResponse(**jobs_store[job_id])
+
+
+@router.get("/ingest/{job_id}", response_model=IngestionJobResponse)
+def get_ingestion_job_status(job_id: str, request: Request) -> IngestionJobResponse:
+    """Check the status and summary of a background ingestion job."""
+    jobs_store = getattr(request.app.state, "ingestion_jobs", {})
+    if job_id not in jobs_store:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Ingestion job '{job_id}' not found.",
+        )
+    return IngestionJobResponse(**jobs_store[job_id])
 
 
 def _extract_description(document: str) -> str:

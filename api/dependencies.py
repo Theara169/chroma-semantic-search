@@ -1,8 +1,14 @@
 from fastapi import Request
 
+from src.embedding_service import EmbeddingService
 from src.ingestion_service import IngestionService
 from src.search_service import SearchService
 from src.vector_store import VectorStore
+
+
+def get_embedding_service(request: Request) -> EmbeddingService:
+    """Provide the application-scoped EmbeddingService instance."""
+    return request.app.state.embedding_service
 
 
 def get_vector_store(request: Request) -> VectorStore:

@@ -53,3 +53,93 @@ def test_embedding_determinism_and_semantic_ordering(embedding_service: Embeddin
     sim_latte = float(np.dot(v1, latte))
     sim_moto = float(np.dot(v1, moto))
     assert sim_latte > sim_moto
+
+
+def test_model_info_and_validation_checks(embedding_service: EmbeddingService):
+    info = embedding_service.get_model_info()
+    assert info["dimension"] == 384
+    assert info["pooling_mode"] == "mean"
+    assert info["normalize_embeddings"] is True
+    assert info["max_seq_length"] > 0
+
+    # Empty input raises ValueError
+    with pytest.raises(ValueError, match="empty"):
+        embedding_service.generate_embedding("   ")
+    with pytest.raises(ValueError, match="empty"):
+        embedding_service.generate_embeddings(["valid text", "   "])
+
+    # Dimension mismatch raises ValueError
+    with pytest.raises(ValueError, match="dimension mismatch"):
+        embedding_service.validate_embedding([0.1] * 10)
+
+    # NaN/Inf raises ValueError
+    bad_nan = [0.0] * 384
+    bad_nan[0] = float("nan")
+    with pytest.raises(ValueError, match="NaN"):
+        embedding_service.validate_embedding(bad_nan)
+
+    # Unnormalized vector raises ValueError when normalize_embeddings=True
+    unnorm = [1.0] * 384
+    with pytest.raises(ValueError, match="L2 norm"):
+        embedding_service.validate_embedding(unnorm)
+
+
+def test_configurable_max_seq_length():
+    class StubModel:
+        max_seq_length = 256
+        device = "cpu"
+
+        def get_sentence_embedding_dimension(self) -> int:
+            return 4
+
+        def encode(self, text, **kwargs):
+            return np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+
+    svc = EmbeddingService(
+        model_name="stub-model",
+        model_version="v2",
+        max_seq_length=128,
+        model=StubModel(),
+    )
+    info = svc.get_model_info()
+    assert info["model_name"] == "stub-model"
+    assert info["model_version"] == "v2"
+    assert info["max_seq_length"] == 128
+    assert info["dimension"] == 4
+
+
+def test_query_embedding_lru_cache():
+    encode_calls = 0
+
+    class CountingStubModel:
+        max_seq_length = 128
+        device = "cpu"
+
+        def get_embedding_dimension(self) -> int:
+            return 4
+
+        def encode(self, text, **kwargs):
+            nonlocal encode_calls
+            encode_calls += 1
+            return np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+
+    svc = EmbeddingService(cache_size=2, model=CountingStubModel())
+
+    svc.generate_embedding("latte")
+    svc.generate_embedding("latte")  # cache hit
+    assert encode_calls == 1
+
+    svc.generate_embedding("mocha")
+    svc.generate_embedding("tea")  # evicts "latte" (LRU)
+    assert encode_calls == 3
+
+    svc.generate_embedding("latte")  # cache miss after eviction
+    assert encode_calls == 4
+
+    stats = svc.get_cache_stats()
+    assert stats["size"] == 2
+    assert stats["hits"] == 1
+    assert stats["misses"] == 4
+
+    svc.clear_cache()
+    assert svc.get_cache_stats()["size"] == 0

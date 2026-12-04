@@ -18,27 +18,30 @@ def format_threshold(value: float | None) -> str:
 
 
 def print_comparison_report(reports: list[dict]) -> None:
-    print("\n" + "=" * 92)
-    print("STAGE 1: THRESHOLD COMPARISON REPORT (K = 5)")
-    print("=" * 92)
+    print("\n" + "=" * 116)
+    print("STAGE 3: THRESHOLD COMPARISON REPORT (K = 5)")
+    print("=" * 116)
     header = (
-        f"{'max_dist':>8} | {'Precision@5':>11} | {'Recall@5':>8} | "
-        f"{'EmptyRate':>9} | {'FP Rate':>7} | {'FN Rate':>7} | {'Latency(ms)':>11}"
+        f"{'max_dist':>8} | {'P@5':>6} | {'R@5':>6} | {'MRR':>6} | "
+        f"{'NDCG@5':>6} | {'Hit@5':>6} | {'Empty':>6} | {'FP':>6} | {'FN':>6} | {'Latency(ms)':>11}"
     )
     print(header)
-    print("-" * 92)
+    print("-" * 116)
 
     for report in reports:
         print(
             f"{format_threshold(report['max_distance']):>8} | "
-            f"{report['avg_precision_at_k']:>11.4f} | "
-            f"{report['avg_recall_at_k']:>8.4f} | "
-            f"{report['empty_result_rate']:>9.4f} | "
-            f"{report['false_positive_rate']:>7.4f} | "
-            f"{report['false_negative_rate']:>7.4f} | "
+            f"{report['avg_precision_at_k']:>6.4f} | "
+            f"{report['avg_recall_at_k']:>6.4f} | "
+            f"{report['mrr']:>6.4f} | "
+            f"{report['avg_ndcg_at_k']:>6.4f} | "
+            f"{report['hit_rate_at_k']:>6.4f} | "
+            f"{report['empty_result_rate']:>6.4f} | "
+            f"{report['false_positive_rate']:>6.4f} | "
+            f"{report['false_negative_rate']:>6.4f} | "
             f"{report['avg_latency_ms']:>11.2f}"
         )
-    print("=" * 92)
+    print("=" * 116)
 
 
 def print_per_query_details(report: dict) -> None:

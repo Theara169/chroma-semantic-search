@@ -69,3 +69,60 @@ def test_benchmark_embedding_batches_with_stub():
     rows = benchmark_embedding_batches(StubEmbedding(), ["a", "b", "c", "d"], [1, 2])
     assert [r["batch_size"] for r in rows] == [1, 2]
     assert all(r["num_texts"] == 4 for r in rows)
+
+
+def test_configurable_vector_store_hnsw_and_ef_search(tmp_path: Path):
+    from src.vector_store import VectorStore
+
+    store = VectorStore(
+        path=str(tmp_path),
+        collection_name="custom_hnsw",
+        space="cosine",
+        max_neighbors=16,
+        ef_construction=100,
+        ef_search=40,
+    )
+    cfg = store.get_index_config()
+    assert cfg["space"] == "cosine"
+    assert cfg["max_neighbors"] == 16
+    assert cfg["ef_construction"] == 100
+    assert cfg["ef_search"] == 40
+
+    updated = store.update_ef_search(120)
+    assert updated["ef_search"] == 120
+
+    with pytest.raises(ValueError, match="Unsupported HNSW space"):
+        VectorStore(path=str(tmp_path), collection_name="bad_space", space="manhattan")
+
+    with pytest.raises(ValueError, match="max_neighbors"):
+        VectorStore(path=str(tmp_path), collection_name="bad_m", max_neighbors=1)
+
+
+def test_multi_scale_and_concurrent_benchmarks(tmp_path: Path):
+    from src.performance_benchmark import (
+        benchmark_concurrent_queries,
+        benchmark_multi_scale,
+    )
+    from src.vector_store import VectorStore
+
+    rows = benchmark_multi_scale(
+        db_dir=tmp_path / "scale",
+        sizes=[30, 60],
+        dim=32,
+        num_queries=5,
+        k=5,
+    )
+    assert [r["num_vectors"] for r in rows] == [30, 60]
+    assert all(r["qps"] > 0 for r in rows)
+
+    store = VectorStore(path=str(tmp_path / "conc"), collection_name="conc_test")
+    vecs = generate_normalized_vectors(count=20, dim=384, seed=5)
+    store.collection.upsert(
+        ids=[f"id_{i}" for i in range(20)],
+        documents=[f"doc {i}" for i in range(20)],
+        embeddings=vecs.tolist(),
+    )
+    queries = generate_normalized_vectors(count=8, dim=384, seed=6)
+    conc = benchmark_concurrent_queries(store.collection, queries, k=5, max_workers=2)
+    assert conc["num_queries"] == 8
+    assert conc["qps"] > 0

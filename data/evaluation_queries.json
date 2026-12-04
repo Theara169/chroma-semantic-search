@@ -166,5 +166,89 @@
     "category": "unrelated",
     "expected_ids": [],
     "notes": "Out-of-domain audio hardware query"
+  },
+  {
+    "id": "q25",
+    "query": "capuccino",
+    "category": "typo",
+    "expected_ids": ["coffee_001"],
+    "notes": "Typo for Cappuccino"
+  },
+  {
+    "id": "q26",
+    "query": "iced late",
+    "category": "typo",
+    "expected_ids": ["coffee_002"],
+    "notes": "Typo for Iced Latte"
+  },
+  {
+    "id": "q27",
+    "query": "caramel machiato",
+    "category": "typo",
+    "expected_ids": ["coffee_006"],
+    "notes": "Typo for Caramel Macchiato"
+  },
+  {
+    "id": "q28",
+    "query": "chocolat milk",
+    "category": "typo",
+    "expected_ids": ["coffee_008"],
+    "notes": "Typo for Chocolate Milk"
+  },
+  {
+    "id": "q29",
+    "query": "amercano cofee",
+    "category": "typo",
+    "expected_ids": ["coffee_003"],
+    "notes": "Double typo for Americano coffee"
+  },
+  {
+    "id": "q30",
+    "query": "gren tee",
+    "category": "typo",
+    "expected_ids": ["coffee_004"],
+    "notes": "Typo for Green Tea"
+  },
+  {
+    "id": "q31",
+    "query": "cold coffee with milk under 4 dollars",
+    "category": "multi_constraint",
+    "expected_ids": ["coffee_002"],
+    "notes": "Cold coffee + milk + price <= 4.0 (Iced Latte $3.75)"
+  },
+  {
+    "id": "q32",
+    "query": "hot espresso with steamed milk and foam",
+    "category": "multi_constraint",
+    "expected_ids": ["coffee_001"],
+    "notes": "Hot + espresso + steamed milk + foam (Cappuccino)"
+  },
+  {
+    "id": "q33",
+    "query": "sweet cold chocolate drink under 3 dollars",
+    "category": "multi_constraint",
+    "expected_ids": ["coffee_008"],
+    "notes": "Sweet + cold + chocolate + price <= 3.0 (Chocolate Milk $2.75)"
+  },
+  {
+    "id": "q34",
+    "query": "smooth cold brewed coffee",
+    "category": "multi_constraint",
+    "expected_ids": ["coffee_007"],
+    "notes": "Smooth + cold + brewed coffee (Cold Brew)"
+  },
+  {
+    "id": "q35",
+    "query": "hot coffee with chocolate and steamed milk",
+    "category": "multi_constraint",
+    "expected_ids": ["coffee_005"],
+    "notes": "Hot + coffee + chocolate + steamed milk (Mocha)"
+  },
+  {
+    "id": "q36",
+    "query": "cheap refreshing tea drink",
+    "category": "multi_constraint",
+    "expected_ids": ["coffee_004"],
+    "notes": "Cheap ($2.00) + refreshing + tea (Green Tea)"
   }
 ]

@@ -7,9 +7,11 @@ from fastapi.responses import JSONResponse
 from api.routes.health import router as health_router
 from api.routes.products import router as products_router
 from api.routes.search import router as search_router
+from src.config import RERANKER_ENABLED
 from src.embedding_service import EmbeddingService
 from src.ingestion_service import IngestionService
 from src.logging_config import configure_logging
+from src.ranking_service import RerankerService
 from src.search_service import SearchService
 from src.vector_store import VectorStore
 
@@ -24,8 +26,11 @@ async def lifespan(app: FastAPI):
 
     embedding_service = EmbeddingService()
     vector_store = VectorStore()
+    reranker_service = RerankerService() if RERANKER_ENABLED else None
     app.state.embedding_service = embedding_service
     app.state.vector_store = vector_store
+    app.state.reranker_service = reranker_service
+    app.state.ingestion_jobs = {}
     app.state.ingestion_service = IngestionService(
         embedding_service=embedding_service,
         vector_store=vector_store,
@@ -33,6 +38,7 @@ async def lifespan(app: FastAPI):
     app.state.search_service = SearchService(
         embedding_service=embedding_service,
         vector_store=vector_store,
+        reranker_service=reranker_service,
     )
     logger.info("API startup complete. Collection='%s'", vector_store.collection.name)
     yield
